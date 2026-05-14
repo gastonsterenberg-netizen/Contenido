@@ -1,0 +1,42 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(openspec new *)",
+      "Bash(openspec status *)",
+      "Bash(openspec instructions *)",
+      "Bash(composer require *)",
+      "Bash(php composer.phar require intervention/image)",
+      "Bash(php \"C:\\\\xampp\\\\htdocs\\\\Contenido\\\\composer.phar\" --version)",
+      "Bash(php \"C:\\\\xampp\\\\htdocs\\\\Contenido\\\\composer.phar\" require intervention/image)",
+      "Bash(php artisan *)",
+      "Bash(curl -L \"https://github.com/rsms/inter/raw/v4.0/docs/font-files/Inter-Regular.ttf\" -o \"C:\\\\xampp\\\\htdocs\\\\Contenido\\\\app\\\\public\\\\fonts\\\\Inter-Regular.ttf\")",
+      "Bash(curl -L \"https://github.com/rsms/inter/raw/v4.0/docs/font-files/Inter-Bold.ttf\" -o \"C:\\\\xampp\\\\htdocs\\\\Contenido\\\\app\\\\public\\\\fonts\\\\Inter-Bold.ttf\")",
+      "Bash(php -r ' *)",
+      "Bash(php -r \"var_dump\\(function_exists\\('imageftbbox'\\)\\); var_dump\\(function_exists\\('imagettftext'\\)\\);\")",
+      "Bash(php -r \"echo 'font size: ' . filesize\\('C:/xampp/htdocs/Contenido/app/public/fonts/Inter-Bold.ttf'\\) . ' bytes';\")",
+      "Bash(php *)",
+      "Bash(node *)",
+      "Bash(npm install *)",
+      "Bash(cp \"C:/Windows/Fonts/arialbd.ttf\" \"C:\\\\xampp\\\\htdocs\\\\Contenido\\\\app\\\\public\\\\fonts\\\\Inter-Bold.ttf\")",
+      "Bash(cp \"C:/Windows/Fonts/arial.ttf\" \"C:\\\\xampp\\\\htdocs\\\\Contenido\\\\app\\\\public\\\\fonts\\\\Inter-Regular.ttf\")",
+      "Bash(python -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(f'Complete: {d[\\\\\"progress\\\\\"][\\\\\"complete\\\\\"]}/{d[\\\\\"progress\\\\\"][\\\\\"total\\\\\"]}'\\)\")",
+      "Bash(dir \"C:\\\\xampp\\\\htdocs\\\\Contenido\\\\app\\\\storage\\\\app\\\\public\\\\assets\" /b /o-d)",
+      "Bash(netstat -ano)",
+      "Bash(tasklist)",
+      "Bash(findstr /v \"^\\\\[\")",
+      "Bash(grep *)",
+      "Bash(tasklist *)",
+      "PowerShell(Get-Process *)",
+      "PowerShell(Stop-Process *)",
+      "PowerShell(Get-ChildItem \"C:\\\\xampp\\\\htdocs\\\\Contenido\" -Force | ForEach-Object { $_.FullName })",
+      "PowerShell(Get-ChildItem \"C:\\\\xampp\\\\htdocs\\\\Contenido\\\\app\" -Force | Where-Object { $_.Name -ne \"vendor\" } | ForEach-Object { $_.FullName })",
+      "PowerShell(Get-ChildItem \"C:\\\\xampp\\\\htdocs\\\\Contenido\\\\app\\\\app\" -Force | ForEach-Object { $_.FullName })",
+      "PowerShell(Get-ChildItem \"C:\\\\xampp\\\\htdocs\\\\Contenido\\\\app\\\\routes\" -Force | ForEach-Object { $_.FullName })",
+      "PowerShell(Get-ChildItem \"C:\\\\xampp\\\\htdocs\\\\Contenido\\\\app\\\\app\\\\Models\" -Force | ForEach-Object { $_.Name })",
+      "PowerShell(Get-ChildItem \"C:\\\\xampp\\\\htdocs\\\\Contenido\\\\app\\\\resources\\\\views\" -Recurse -Force | Where-Object { !$_.PSIsContainer } | ForEach-Object { $_.FullName })",
+      "Bash(Get-Content \"C:/xampp/htdocs/Contenido/app/storage/logs/laravel.log\" -Tail 80)",
+      "PowerShell(Get-ChildItem \"C:\\\\xampp\\\\htdocs\\\\Contenido\\\\app\\\\storage\\\\\" -Recurse -Force -ErrorAction SilentlyContinue | Select-Object FullName, Length | Where-Object { $_.Length -gt 0 })",
+      "Bash(Get-ChildItem \"C:/xampp/htdocs/Contenido/app/storage/logs/\" -Force)"
+    ]
+  }
+}
