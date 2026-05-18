@@ -16,8 +16,9 @@ class TemplateRendererService
         'feed'  => ['w' => 1080, 'h' => 1080],
     ];
 
-    // Branding bar height at bottom
-    private const BRAND_BAR_H = 140;
+    private const BRAND_BAR_H = 160;
+    private const ACCENT      = [0, 200, 255];   // cyan  #00C8FF
+    private const ACCENT2     = [120, 80, 255];   // purple #7850FF
 
     public function __construct()
     {
@@ -30,8 +31,7 @@ class TemplateRendererService
         $w    = $dims['w'];
         $h    = $dims['h'];
 
-        // value no truncado — puede ser contenido comparativo multilínea
-        $copy['hook']  = $this->truncateWords($copy['hook']  ?? '', 8);
+        $copy['hook'] = $this->truncateWords($copy['hook'] ?? '', 8);
 
         $bgPath = $this->resolveBackground($backgroundPath, $format);
         $image  = $this->manager->read($bgPath)->cover($w, $h);
@@ -54,21 +54,22 @@ class TemplateRendererService
         $pad       = 56;
         $hookSize  = $isStory ? 70 : 62;
         $valueSize = $isStory ? 32 : 28;
-        $ctaSize   = $isStory ? 26 : 22;
+        $ctaSize   = $isStory ? 28 : 24;
 
         $hookY  = $cardTop + $pad;
         $divY   = $hookY + $hookSize * 2 + 14;
-        $valueY = $divY + 26;
+        $valueY = $divY + 30;
 
-        // Hook: shadow pass first, then main text on top
+        // Hook shadow
         $image->text($copy['hook'], $pad + 3, $hookY + 3, function (FontFactory $f) use ($hookSize, $hasBold, $fontBold, $w, $pad) {
             if ($hasBold) $f->filename($fontBold);
             $f->size($hookSize);
-            $f->color('060818');
+            $f->color('020a18');
             $f->align('left');
             $f->valign('top');
             $f->wrap($w - $pad * 2);
         });
+        // Hook main
         $image->text($copy['hook'], $pad, $hookY, function (FontFactory $f) use ($hookSize, $hasBold, $fontBold, $w, $pad) {
             if ($hasBold) $f->filename($fontBold);
             $f->size($hookSize);
@@ -78,39 +79,33 @@ class TemplateRendererService
             $f->wrap($w - $pad * 2);
         });
 
-        // Divider under hook
         $this->drawDivider($gd, $pad, $divY, $w - $pad);
 
-        // Value — comparison text, supports line breaks
-        $valueText = $this->replaceEmojis($copy['value']);
-        $image->text($valueText, $pad, $valueY, function (FontFactory $f) use ($valueSize, $hasRegular, $fontRegular, $w, $pad) {
+        $valueText = $this->formatValueText($copy['value'] ?? '');
+        $image->text($valueText, $pad + 16, $valueY, function (FontFactory $f) use ($valueSize, $hasRegular, $fontRegular, $w, $pad) {
             if ($hasRegular) $f->filename($fontRegular);
             $f->size($valueSize);
-            $f->color('dde8ff');
+            $f->color('e0eeff');
             $f->align('left');
             $f->valign('top');
-            $f->wrap($w - $pad * 2);
-            $f->lineHeight(1.7);
+            $f->wrap($w - $pad * 2 - 16);
+            $f->lineHeight(1.8);
         });
 
-        // CTA at fixed distance from branding bar
         if (!empty($copy['cta'])) {
-            $ctaY    = $brandBarTop - 88;
-            $ctaText = '> ' . $this->replaceEmojis($copy['cta']);
+            $ctaY    = $brandBarTop - 96;
+            $ctaText = $this->formatValueText($copy['cta']);
             $image->text($ctaText, $pad, $ctaY, function (FontFactory $f) use ($ctaSize, $hasBold, $fontBold) {
                 if ($hasBold) $f->filename($fontBold);
                 $f->size($ctaSize);
-                $f->color('5588ee');
+                $f->color('00c8ff');
                 $f->align('left');
                 $f->valign('top');
             });
-            $this->drawDivider($gd, $pad, $ctaY + $ctaSize + 10, $pad + 240);
+            $this->drawDivider($gd, $pad, $ctaY + $ctaSize + 12, $pad + 260);
         }
 
-        // Top bar
         $this->drawTopBar($gd, $image, $w, $hasRegular, $fontRegular);
-
-        // Branding bar (bottom) — logo grande + datos contacto
         $this->drawBrandingBar($gd, $image, $w, $h, $brandBarTop, $hasBold, $hasRegular, $fontBold, $fontRegular);
 
         $filename = 'assets/post_' . uniqid() . '.jpg';
@@ -119,13 +114,12 @@ class TemplateRendererService
         return $filename;
     }
 
-    // ─── Drawing helpers ──────────────────────────────────────────────────────
+    // --- Drawing helpers -----------------------------------------------------
 
     private function drawVignette(\GdImage $gd, int $w, int $h): void
     {
         imagealphablending($gd, true);
 
-        // Top subtle vignette
         for ($y = 0; $y < (int)($h * 0.18); $y++) {
             $a = (int)(60 * (1 - $y / ($h * 0.18)));
             $c = imagecolorallocatealpha($gd, 0, 0, 0, 127 - $a);
@@ -133,13 +127,12 @@ class TemplateRendererService
             imagecolordeallocate($gd, $c);
         }
 
-        // Bottom fade into card area
         $fadeStart = (int)($h * 0.52);
         $brandTop  = $h - self::BRAND_BAR_H;
         for ($y = $fadeStart; $y < $brandTop; $y++) {
             $p = ($y - $fadeStart) / ($brandTop - $fadeStart);
             $a = (int)(127 * min($p * 1.3, 1.0));
-            $c = imagecolorallocatealpha($gd, 5, 5, 18, 127 - $a);
+            $c = imagecolorallocatealpha($gd, 3, 5, 20, 127 - $a);
             imagefilledrectangle($gd, 0, $y, $w - 1, $y, $c);
             imagecolordeallocate($gd, $c);
         }
@@ -149,69 +142,110 @@ class TemplateRendererService
     {
         imagealphablending($gd, true);
 
-        // Multi-band gradient: more transparent at top → denser at bottom
+        // Gradient overlay: transparent at top -> dense at bottom
         $height = $cardBottom - $cardTop;
-        $steps  = 14;
+        $steps  = 20;
         for ($i = 0; $i < $steps; $i++) {
             $y1    = $cardTop + (int)($i / $steps * $height);
             $y2    = $cardTop + (int)(($i + 1) / $steps * $height);
-            $alpha = (int)(105 - ($i / $steps) * 80); // 105→25
-            $c     = imagecolorallocatealpha($gd, 5, 6, 22, $alpha);
+            $alpha = (int)(110 - ($i / $steps) * 85);
+            $c     = imagecolorallocatealpha($gd, 3, 5, 20, $alpha);
             imagefilledrectangle($gd, 0, $y1, $w - 1, $y2, $c);
             imagecolordeallocate($gd, $c);
         }
 
-        // Blue accent line at top of card
-        $accent = imagecolorallocate($gd, 0, 113, 227);
-        imagefilledrectangle($gd, 0, $cardTop, $w - 1, $cardTop + 4, $accent);
-        imagecolordeallocate($gd, $accent);
+        // Top accent line: gradient cyan -> purple (no left bar)
+        $steps = 60;
+        for ($i = 0; $i < $steps; $i++) {
+            $x1 = (int)($i / $steps * $w);
+            $x2 = (int)(($i + 1) / $steps * $w);
+            $p  = $i / $steps;
+            $r  = (int)(self::ACCENT[0] * (1 - $p) + self::ACCENT2[0] * $p);
+            $g  = (int)(self::ACCENT[1] * (1 - $p) + self::ACCENT2[1] * $p);
+            $b  = (int)(self::ACCENT[2] * (1 - $p) + self::ACCENT2[2] * $p);
+            $c  = imagecolorallocate($gd, $r, $g, $b);
+            imagefilledrectangle($gd, $x1, $cardTop, $x2, $cardTop + 5, $c);
+            imagecolordeallocate($gd, $c);
+        }
 
-        // Left blue accent bar
-        imagefilledrectangle($gd, 0, $cardTop + 4, 5, $cardBottom, $accent);
-        imagecolordeallocate($gd, $accent);
+        // Soft glow below accent line
+        for ($i = 0; $i < 10; $i++) {
+            $alpha = min(127, 95 + $i * 10);
+            $c = imagecolorallocatealpha($gd, self::ACCENT[0], self::ACCENT[1], self::ACCENT[2], $alpha);
+            imagefilledrectangle($gd, 0, $cardTop + 6 + $i, (int)($w * 0.55), $cardTop + 6 + $i, $c);
+            imagecolordeallocate($gd, $c);
+        }
     }
 
     private function drawBrandingBar(\GdImage $gd, $image, int $w, int $h, int $barTop, bool $hasBold, bool $hasRegular, string $fontBold, string $fontRegular): void
     {
         imagealphablending($gd, true);
 
-        $bg = imagecolorallocate($gd, 5, 5, 18);
+        $bg = imagecolorallocate($gd, 3, 5, 20);
         imagefilledrectangle($gd, 0, $barTop, $w - 1, $h - 1, $bg);
         imagecolordeallocate($gd, $bg);
 
-        $accent = imagecolorallocate($gd, 0, 113, 227);
-        imagefilledrectangle($gd, 0, $barTop, $w - 1, $barTop + 3, $accent);
-        imagecolordeallocate($gd, $accent);
+        // Gradient top accent line: cyan -> purple
+        $steps = 60;
+        for ($i = 0; $i < $steps; $i++) {
+            $x1 = (int)($i / $steps * $w);
+            $x2 = (int)(($i + 1) / $steps * $w);
+            $p  = $i / $steps;
+            $r  = (int)(self::ACCENT[0] * (1 - $p) + self::ACCENT2[0] * $p);
+            $g  = (int)(self::ACCENT[1] * (1 - $p) + self::ACCENT2[1] * $p);
+            $b  = (int)(self::ACCENT[2] * (1 - $p) + self::ACCENT2[2] * $p);
+            $c  = imagecolorallocate($gd, $r, $g, $b);
+            imagefilledrectangle($gd, $x1, $barTop, $x2, $barTop + 3, $c);
+            imagecolordeallocate($gd, $c);
+        }
 
-        $iconSize = 28;
         $leftPad  = 44;
-        $textX    = $leftPad + $iconSize + 12;
-        $row1Y    = $barTop + 14;
-        $row2Y    = $row1Y + 56;
+        $logoAreaW = 220;
 
-        $this->drawInstagramIcon($gd, $leftPad, $row1Y, $iconSize, [255, 255, 255]);
-        $image->text('Instagram: @gastontechok', $textX, $row1Y + 4, function (FontFactory $f) use ($hasBold, $fontBold) {
+        // Row 1: Instagram icon + handle
+        $row1Y = $barTop + 18;
+        $this->drawInstagramIcon($gd, $leftPad, $row1Y + 2, 26, [0, 200, 255]);
+        $image->text('@gastontechok', $leftPad + 34, $row1Y, function (FontFactory $f) use ($hasBold, $fontBold) {
             if ($hasBold) $f->filename($fontBold);
-            $f->size(28);
+            $f->size(30);
             $f->color('ffffff');
             $f->align('left');
             $f->valign('top');
         });
 
-        $this->drawPhoneIcon($gd, $leftPad, $row2Y, $iconSize, [160, 160, 200]);
-        $image->text('Celular: 3815616132', $textX, $row2Y + 4, function (FontFactory $f) use ($hasRegular, $fontRegular) {
+        // Row 2: Phone
+        $row2Y = $row1Y + 50;
+        $this->drawPhoneIcon($gd, $leftPad + 2, $row2Y + 2, 22, [0, 200, 255]);
+        $image->text('Cel: 3815616132', $leftPad + 34, $row2Y, function (FontFactory $f) use ($hasRegular, $fontRegular) {
             if ($hasRegular) $f->filename($fontRegular);
             $f->size(26);
-            $f->color('a0a0c8');
+            $f->color('7799cc');
             $f->align('left');
             $f->valign('top');
         });
 
+        // Row 3: Tagline
+        $row3Y = $row2Y + 44;
+        $image->text('Programacion & Servicio Tecnico', $leftPad, $row3Y, function (FontFactory $f) use ($hasRegular, $fontRegular) {
+            if ($hasRegular) $f->filename($fontRegular);
+            $f->size(20);
+            $f->color('334466');
+            $f->align('left');
+            $f->valign('top');
+        });
+
+        // Vertical separator before logo
+        $sepX   = $w - $logoAreaW - 28;
+        $sepCol = imagecolorallocatealpha($gd, 0, 160, 255, 90);
+        imagefilledrectangle($gd, $sepX, $barTop + 18, $sepX + 1, $h - 18, $sepCol);
+        imagecolordeallocate($gd, $sepCol);
+
+        // Logo
         $logoPath = public_path('images/logo.png');
         if (file_exists($logoPath) && filesize($logoPath) > 100) {
             try {
-                $logo = $this->manager->read($logoPath)->scale(height: 112);
-                $image->place($logo, 'bottom-right', 32, 14);
+                $logo = $this->manager->read($logoPath)->scale(height: 120);
+                $image->place($logo, 'bottom-right', 28, 16);
             } catch (\Throwable $e) {
                 // silent
             }
@@ -305,31 +339,53 @@ class TemplateRendererService
     {
         imagealphablending($gd, true);
 
-        // Main 4px line, semi-transparent blue
-        $line = imagecolorallocatealpha($gd, 0, 113, 227, 52);
-        imagefilledrectangle($gd, $x1 + 18, $y, $x2, $y + 3, $line);
-        imagecolordeallocate($gd, $line);
+        // Gradient line: bright cyan at start, fading to transparent right
+        $len = $x2 - $x1 - 18;
+        for ($i = 0; $i < $len; $i++) {
+            $p     = $i / max(1, $len);
+            $alpha = (int)(52 + $p * 70);
+            $c = imagecolorallocatealpha($gd, self::ACCENT[0], self::ACCENT[1], self::ACCENT[2], $alpha);
+            imagefilledrectangle($gd, $x1 + 18 + $i, $y, $x1 + 18 + $i, $y + 2, $c);
+            imagecolordeallocate($gd, $c);
+        }
 
         // Glowing dot at start
-        $dot = imagecolorallocatealpha($gd, 0, 113, 227, 10);
+        $dot = imagecolorallocatealpha($gd, self::ACCENT[0], self::ACCENT[1], self::ACCENT[2], 10);
         imagefilledellipse($gd, $x1 + 7, $y + 1, 18, 18, $dot);
         imagecolordeallocate($gd, $dot);
 
-        $dotInner = imagecolorallocatealpha($gd, 0, 160, 255, 30);
+        $dotInner = imagecolorallocatealpha($gd, self::ACCENT[0], self::ACCENT[1], self::ACCENT[2], 30);
         imagefilledellipse($gd, $x1 + 7, $y + 1, 9, 9, $dotInner);
         imagecolordeallocate($gd, $dotInner);
     }
 
-    // ─── Utilities ────────────────────────────────────────────────────────────
+    // --- Utilities -----------------------------------------------------------
 
-    private function replaceEmojis(string $text): string
+    private function formatValueText(string $text): string
     {
-        $map = [
-            '✅' => '+', '❌' => '-', '💡' => '>', '⚡' => '!',
-            '🔥' => '!', '💻' => '', '🎮' => '', '📈' => '',
-            '🖥️' => '', '🖥' => '', '⌨️' => '', '🖱️' => '',
+        // Map emoji to Unicode symbols that Inter font renders correctly
+        $emojiMap = [
+            '✅' => '▸', '☑️' => '▸', '✔️' => '▸', '✓'  => '▸',
+            '❌' => '✕', '🚫' => '✕', '✖️' => '✕',
+            '💡' => '◆', '📌' => '◆', '🔹' => '◆', '🔷' => '◆',
+            '⚡' => '▶', '🚀' => '▶', '⭐' => '▶', '🌟' => '▶',
+            '🔥' => '★', '💥' => '★', '⭐️' => '★',
+            '💻' => '◉', '🖥️' => '◉', '🖥'  => '◉', '📱' => '◉',
+            '🎮' => '◈', '🕹️' => '◈',
+            '📈' => '↑', '📊' => '↑', '📉'  => '↓',
+            '⌨️' => '◉', '🖱️' => '◉',
+            '💰' => '$', '💵' => '$',
         ];
-        return str_replace(array_keys($map), array_values($map), $text);
+        $text = str_replace(array_keys($emojiMap), array_values($emojiMap), $text);
+
+        // Replace ASCII bullet prefixes only at line start
+        $text = preg_replace('/^> /m',  '▸ ', $text);
+        $text = preg_replace('/^! /m',  '★ ', $text);
+        $text = preg_replace('/^\+ /m', '◆ ', $text);
+        $text = preg_replace('/^- /m',  '• ', $text);
+        $text = preg_replace('/^\* /m', '◈ ', $text);
+
+        return $text;
     }
 
     private function truncateWords(string $text, int $max): string

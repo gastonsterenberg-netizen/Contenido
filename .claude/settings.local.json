@@ -36,7 +36,13 @@
       "PowerShell(Get-ChildItem \"C:\\\\xampp\\\\htdocs\\\\Contenido\\\\app\\\\resources\\\\views\" -Recurse -Force | Where-Object { !$_.PSIsContainer } | ForEach-Object { $_.FullName })",
       "Bash(Get-Content \"C:/xampp/htdocs/Contenido/app/storage/logs/laravel.log\" -Tail 80)",
       "PowerShell(Get-ChildItem \"C:\\\\xampp\\\\htdocs\\\\Contenido\\\\app\\\\storage\\\\\" -Recurse -Force -ErrorAction SilentlyContinue | Select-Object FullName, Length | Where-Object { $_.Length -gt 0 })",
-      "Bash(Get-ChildItem \"C:/xampp/htdocs/Contenido/app/storage/logs/\" -Force)"
+      "Bash(Get-ChildItem \"C:/xampp/htdocs/Contenido/app/storage/logs/\" -Force)",
+      "Bash(ssh-keygen -t rsa -b 4096 -f ~/.ssh/id_rsa -N \"\" -C \"claude-code-deploy\")",
+      "Read(//c/Users/gasto/.ssh/**)",
+      "Bash(sshpass -V)",
+      "Bash(python -c \"import paramiko; print\\('OK'\\)\")",
+      "Bash(pip install *)",
+      "Bash(python *)"
     ]
   }
 }
